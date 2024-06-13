@@ -6,10 +6,10 @@ public class Main {
         System.out.println("Hello world!");
         APIConnector apiConnector = new APIConnector();
         Connection connection = apiConnector.connect();
-        listProducts(connection);
+        //listProducts(connection);
         //createProduct(connection, 31, "BlackBerry", 300.00, 2.00);
-        updateQuantity(connection, 4, 2, 8);
-        deleteProduct(connection,3, 2);
+        //1updateQuantity(connection, 4, 2, 8);
+        //deleteProduct(connection,3, 2);
         userInterface(connection);
         connection.close();
     }
@@ -69,26 +69,27 @@ public class Main {
                 }
                 case 8 -> {
                     scanner.close();
+                    System.out.println("Thank you for exploring the database!");
                     return;
                 }
                 default -> System.out.println("Invalid option. Try again.");
             }
         }
     }
-    public static void listProducts(Connection connection) throws SQLException{
-        Statement statement = connection.createStatement();
-        String sql = "{CALL GetTable(?)}";
-        CallableStatement callableStatement = connection.prepareCall(sql);
-        callableStatement.setString(1, "INVENTORY");
+    public static void listProducts(Connection connection) throws SQLException {
+        String sql = "{CALL ListProducts()}";
+        try (CallableStatement callableStatement = connection.prepareCall(sql);
+             ResultSet resultSet = callableStatement.executeQuery()) {
 
-        ResultSet resultSet = callableStatement.executeQuery();
-
-        while (resultSet.next()) {
-            int productID = resultSet.getInt("ProductID");
-            int warehouseID = resultSet.getInt("WarehouseID");
-            int currentQty = resultSet.getInt("CurrentQty");
-            System.out.println("Product ID: " + productID + ", Warehouse ID: " + warehouseID +
-                                ", Current Quantity: " +  currentQty);
+            while (resultSet.next()) {
+                int productID = resultSet.getInt("ProductID");
+                String productName = resultSet.getString("ProductName");
+                double buyingPrice = resultSet.getDouble("BuyingPrice");
+                double sellingPrice = resultSet.getDouble("SellingPrice");
+                System.out.println("ProductID: " + productID + ", Product Name: " + productName +
+                        ", \n\t\t\t\t\t\t\t\tBuying Price = $" + buyingPrice + ", Selling Price = $" + sellingPrice);
+            }
+            System.out.println();
         }
     }
 
