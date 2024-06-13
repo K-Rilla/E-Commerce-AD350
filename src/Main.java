@@ -6,14 +6,15 @@ public class Main {
         System.out.println("Hello world!");
         APIConnector apiConnector = new APIConnector();
         Connection connection = apiConnector.connect();
-        //listProducts(connection);
-        //createProduct(connection, 31, "BlackBerry", 300.00, 2.00);
-        //1updateQuantity(connection, 4, 2, 8);
-        //deleteProduct(connection,3, 2);
         userInterface(connection);
         connection.close();
     }
 
+    /**
+     * Sets up the user interface for the user to interact with the database.
+     * @param connection Connection to the database
+     * @throws SQLException
+     */
     public static void userInterface(Connection connection) throws SQLException {
         Scanner scanner = new Scanner(System.in);
         while (true) {
@@ -76,6 +77,12 @@ public class Main {
             }
         }
     }
+
+    /**
+     * Lists all products in the database.
+     * @param connection Connection to the database
+     * @throws SQLException
+     */
     public static void listProducts(Connection connection) throws SQLException {
         String sql = "{CALL ListProducts()}";
         try (CallableStatement callableStatement = connection.prepareCall(sql);
@@ -93,6 +100,15 @@ public class Main {
         }
     }
 
+    /**
+     * Creates a new product in the database.
+     * @param connection Connection to the database
+     * @param productID Product ID
+     * @param productName Product name
+     * @param buyingPrice Buying price
+     * @param sellingPrice Selling price
+     * @throws SQLException
+     */
     public static void createProduct(Connection connection, int productID, String productName,
                                      double buyingPrice, double sellingPrice) throws SQLException {
         Statement statement = connection.createStatement();
@@ -108,6 +124,14 @@ public class Main {
         System.out.println("Successfully added to table!");
     }
 
+    /**
+     * Updates the quantity of a product in a warehouse.
+     * @param connection Connection to the database
+     * @param productID Product ID
+     * @param warehouseID Warehouse ID
+     * @param newQuantity New quantity
+     * @throws SQLException
+     */
     public static void updateQuantity(Connection connection, int productID, int warehouseID, int newQuantity) throws SQLException{
         Statement statement = connection.createStatement();
         String query = "UPDATE INVENTORY SET CurrentQty = ? WHERE ProductID = ? AND WarehouseID = ?";
@@ -120,6 +144,13 @@ public class Main {
         System.out.println("Successfully updated quantity!");
     }
 
+    /**
+     * Deletes a product from a warehouse.
+     * @param connection Connection to the database
+     * @param productID Product ID
+     * @param warehouseID Warehouse ID
+     * @throws SQLException
+     */
     public static void deleteProduct(Connection connection, int productID, int warehouseID) throws SQLException{
         Statement statement = connection.createStatement();
         String query = "DELETE FROM INVENTORY WHERE ProductID = ? AND WarehouseID = ?";
@@ -131,6 +162,14 @@ public class Main {
         System.out.println("Successfully deleted product!");
     }
 
+    /**
+     * Lists the most popular or least popular products based on the quantity sold and average rating.
+     * @param connection Connection to the database
+     * @param startDate Start date
+     * @param endDate End date
+     * @param mostPopular True if most popular, false if least popular
+     * @throws SQLException
+     */
     public static void listPopularProducts(Connection connection, String startDate, String endDate, boolean mostPopular) throws SQLException {
         String query = mostPopular ?
                 "SELECT ProductID, SUM(QuantitySold) AS TotalSold, AVG(Rating) AS AvgRating FROM Sales WHERE SaleDate BETWEEN ? AND ? GROUP BY ProductID ORDER BY TotalSold DESC, AvgRating DESC LIMIT 10" :
@@ -150,6 +189,12 @@ public class Main {
         }
     }
 
+    /**
+     * Lists inactive users and their products based on the number of months of inactivity.
+     * @param connection Connection to the database
+     * @param months Number of months of inactivity
+     * @throws SQLException
+     */
     public static void listInactiveUsers(Connection connection, int months) throws SQLException {
         String query = "SELECT UserID, ProductID FROM Purchases WHERE PurchaseDate < DATE_SUB(NOW(), INTERVAL ? MONTH)";
         PreparedStatement preparedStatement = connection.prepareStatement(query);
