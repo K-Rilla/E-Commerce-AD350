@@ -1,4 +1,5 @@
 import java.sql.*;
+import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) throws SQLException {
@@ -13,11 +14,67 @@ public class Main {
         connection.close();
     }
 
-    public static void userInterface(Connection connection) {
-        System.out.println("Select an option: ");
+    public static void userInterface(Connection connection) throws SQLException {
+        Scanner scanner = new Scanner(System.in);
+        while (true) {
+            System.out.println("Select an option: ");
+            System.out.println("1. List products");
+            System.out.println("2. Create new product");
+            System.out.println("3. Modify product quantity");
+            System.out.println("4. Delete product");
+            System.out.println("5. List most popular products");
+            System.out.println("6. List least popular products");
+            System.out.println("7. List inactive users and their products");
+            System.out.println("8. Exit");
+            int choice = scanner.nextInt();
+            switch (choice) {
+                case 1 -> listProducts(connection);
+                case 2 -> {
+                    System.out.println("Enter product ID, name, buying price, and selling price:");
+                    int productID = scanner.nextInt();
+                    String productName = scanner.next();
+                    double buyingPrice = scanner.nextDouble();
+                    double sellingPrice = scanner.nextDouble();
+                    createProduct(connection, productID, productName, buyingPrice, sellingPrice);
+                }
+                case 3 -> {
+                    System.out.println("Enter product ID, warehouse ID, and new quantity:");
+                    int prodID = scanner.nextInt();
+                    int warehouseID = scanner.nextInt();
+                    int newQuantity = scanner.nextInt();
+                    updateQuantity(connection, prodID, warehouseID, newQuantity);
+                }
+                case 4 -> {
+                    System.out.println("Enter product ID and warehouse ID to delete:");
+                    int delProdID = scanner.nextInt();
+                    int delWarehouseID = scanner.nextInt();
+                    deleteProduct(connection, delProdID, delWarehouseID);
+                }
+                case 5 -> {
+                    System.out.println("Enter start date and end date (yyyy-mm-dd):");
+                    String startDate = scanner.next();
+                    String endDate = scanner.next();
+                    listPopularProducts(connection, startDate, endDate, true);
+                }
+                case 6 -> {
+                    System.out.println("Enter start date and end date (yyyy-mm-dd):");
+                    String start = scanner.next();
+                    String end = scanner.next();
+                    listPopularProducts(connection, start, end, false);
+                }
+                case 7 -> {
+                    System.out.println("Enter the number of months of inactivity:");
+                    int months = scanner.nextInt();
+                    listInactiveUsers(connection, months);
+                }
+                case 8 -> {
+                    scanner.close();
+                    return;
+                }
+                default -> System.out.println("Invalid option. Try again.");
+            }
+        }
     }
-
-
     public static void listProducts(Connection connection) throws SQLException{
         Statement statement = connection.createStatement();
         String sql = "{CALL GetTable(?)}";
@@ -71,5 +128,38 @@ public class Main {
 
         int rowsAffected = preparedStatement.executeUpdate();
         System.out.println("Successfully deleted product!");
+    }
+
+    public static void listPopularProducts(Connection connection, String startDate, String endDate, boolean mostPopular) throws SQLException {
+        String query = mostPopular ?
+                "SELECT ProductID, SUM(QuantitySold) AS TotalSold, AVG(Rating) AS AvgRating FROM Sales WHERE SaleDate BETWEEN ? AND ? GROUP BY ProductID ORDER BY TotalSold DESC, AvgRating DESC LIMIT 10" :
+                "SELECT ProductID, SUM(QuantitySold) AS TotalSold, AVG(Rating) AS AvgRating FROM Sales WHERE SaleDate BETWEEN ? AND ? GROUP BY ProductID ORDER BY TotalSold ASC, AvgRating ASC LIMIT 10";
+
+        PreparedStatement preparedStatement = connection.prepareStatement(query);
+        preparedStatement.setString(1, startDate);
+        preparedStatement.setString(2, endDate);
+
+        ResultSet resultSet = preparedStatement.executeQuery();
+
+        while (resultSet.next()) {
+            int productID = resultSet.getInt("ProductID");
+            int totalSold = resultSet.getInt("TotalSold");
+            double avgRating = resultSet.getDouble("AvgRating");
+            System.out.println("Product ID: " + productID + ", Total Sold: " + totalSold + ", Average Rating: " + avgRating);
+        }
+    }
+
+    public static void listInactiveUsers(Connection connection, int months) throws SQLException {
+        String query = "SELECT UserID, ProductID FROM Purchases WHERE PurchaseDate < DATE_SUB(NOW(), INTERVAL ? MONTH)";
+        PreparedStatement preparedStatement = connection.prepareStatement(query);
+        preparedStatement.setInt(1, months);
+
+        ResultSet resultSet = preparedStatement.executeQuery();
+
+        while (resultSet.next()) {
+            int userID = resultSet.getInt("UserID");
+            int productID = resultSet.getInt("ProductID");
+            System.out.println("User ID: " + userID + ", Product ID: " + productID);
+        }
     }
 }
