@@ -16,6 +16,7 @@ CREATE TABLE USER (
     SignedUp DATE,
     Email VARCHAR(255)	NULL,
     PersonID INT	NOT NULL,
+    LastPurchased DATE NULL,
     FOREIGN KEY (PersonID) REFERENCES Person(PersonID)
 );
 CREATE TABLE REVIEW (
