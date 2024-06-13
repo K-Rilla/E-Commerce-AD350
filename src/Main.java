@@ -2,12 +2,18 @@ import java.sql.*;
 import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) throws SQLException {
+    public static void main(String[] args) {
         System.out.println("Hello world!");
-        APIConnector apiConnector = new APIConnector();
-        Connection connection = apiConnector.connect();
-        userInterface(connection);
-        connection.close();
+        try {
+            APIConnector apiConnector = new APIConnector();
+            Connection connect = apiConnector.connect();
+            if (connect!= null) {
+                userInterface(connect);
+                connect.close();
+            }
+        } catch(SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     /**
@@ -196,16 +202,17 @@ public class Main {
      * @throws SQLException
      */
     public static void listInactiveUsers(Connection connection, int months) throws SQLException {
-        String query = "SELECT UserID, ProductID FROM Purchases WHERE PurchaseDate < DATE_SUB(NOW(), INTERVAL ? MONTH)";
-        PreparedStatement preparedStatement = connection.prepareStatement(query);
-        preparedStatement.setInt(1, months);
+        String query = "SELECT UserID, Email FROM USER WHERE LastPurchased < DATE_SUB(CURDATE(), INTERVAL ? MONTH)";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setInt(1, months);
 
-        ResultSet resultSet = preparedStatement.executeQuery();
-
-        while (resultSet.next()) {
-            int userID = resultSet.getInt("UserID");
-            int productID = resultSet.getInt("ProductID");
-            System.out.println("User ID: " + userID + ", Product ID: " + productID);
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                while (resultSet.next()) {
+                    int userID = resultSet.getInt("UserID");
+                    String email = resultSet.getString("Email");
+                    System.out.println("User ID: " + userID + ", Email: " + email);
+                }
+            }
         }
     }
 }

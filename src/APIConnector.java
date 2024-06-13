@@ -5,13 +5,13 @@ import java.sql.SQLException;
 public class APIConnector {
     private String url = "jdbc:mysql://localhost:3306/ecommerce";
     private String username = "root";
-    private String password = "Password";
+    private String password = "password";
 
     private Connection connectController;
 
     public Connection connect() throws SQLException{
         connectController = DriverManager.getConnection(url, username, password);
-        System.out.println("Connection Successful!");
+        System.out.println("Connection Successful!\n");
         return connectController;
     }
 }
