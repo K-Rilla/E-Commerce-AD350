@@ -5,7 +5,6 @@ DELIMITER //
 CREATE PROCEDURE ListExistingInventory()
 BEGIN
 	SELECT * FROM INVENTORY
-    GROUP BY CurrentQty;
 END	//
 
 DELIMITER //

@@ -5,7 +5,7 @@ import java.sql.SQLException;
 public class APIConnector {
     private String url = "jdbc:mysql://localhost:3306/ecommerce";
     private String username = "root";
-    private String password = "password";
+    private String password = "Wavedash420$";
 
     private Connection connectController;
 

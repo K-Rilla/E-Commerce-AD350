@@ -33,27 +33,38 @@ public class Main {
             System.out.println("6. List least popular products");
             System.out.println("7. List inactive users and their products");
             System.out.println("8. Exit");
+            System.out.print("Enter your choice: ");
             int choice = scanner.nextInt();
             switch (choice) {
                 case 1 -> listProducts(connection);
                 case 2 -> {
                     System.out.println("Enter product ID, name, buying price, and selling price:");
+                    System.out.print("Product ID: ");
                     int productID = scanner.nextInt();
+                    scanner.nextLine();
+                    System.out.print("Product Name: ");
                     String productName = scanner.next();
+                    System.out.print("Buying Price: ");
                     double buyingPrice = scanner.nextDouble();
+                    System.out.print("Selling Price: ");
                     double sellingPrice = scanner.nextDouble();
                     createProduct(connection, productID, productName, buyingPrice, sellingPrice);
                 }
                 case 3 -> {
                     System.out.println("Enter product ID, warehouse ID, and new quantity:");
+                    System.out.print("Product ID: ");
                     int prodID = scanner.nextInt();
+                    System.out.print("Warehouse ID: ");
                     int warehouseID = scanner.nextInt();
+                    System.out.print("New Quantity: ");
                     int newQuantity = scanner.nextInt();
                     updateQuantity(connection, prodID, warehouseID, newQuantity);
                 }
                 case 4 -> {
                     System.out.println("Enter product ID and warehouse ID to delete:");
+                    System.out.print("Product ID: ");
                     int delProdID = scanner.nextInt();
+                    System.out.print("Warehouse ID: ");
                     int delWarehouseID = scanner.nextInt();
                     deleteProduct(connection, delProdID, delWarehouseID);
                 }
@@ -90,7 +101,7 @@ public class Main {
      * @throws SQLException
      */
     public static void listProducts(Connection connection) throws SQLException {
-        String sql = "{CALL ListProducts()}";
+        String sql = "{CALL ListExistingInventory()}";
         try (CallableStatement callableStatement = connection.prepareCall(sql);
              ResultSet resultSet = callableStatement.executeQuery()) {
 
@@ -178,8 +189,8 @@ public class Main {
      */
     public static void listPopularProducts(Connection connection, String startDate, String endDate, boolean mostPopular) throws SQLException {
         String query = mostPopular ?
-                "SELECT ProductID, SUM(QuantitySold) AS TotalSold, AVG(Rating) AS AvgRating FROM Sales WHERE SaleDate BETWEEN ? AND ? GROUP BY ProductID ORDER BY TotalSold DESC, AvgRating DESC LIMIT 10" :
-                "SELECT ProductID, SUM(QuantitySold) AS TotalSold, AVG(Rating) AS AvgRating FROM Sales WHERE SaleDate BETWEEN ? AND ? GROUP BY ProductID ORDER BY TotalSold ASC, AvgRating ASC LIMIT 10";
+                "SELECT ProductID, COUNT(*) AS Total FROM Transaction WHERE Date BETWEEN ? AND ? GROUP BY ProductID ORDER BY Total DESC LIMIT 10" :
+                "SELECT ProductID, COUNT(*) AS Total FROM Transaction WHERE Date BETWEEN ? AND ? GROUP BY ProductID ORDER BY Total ASC LIMIT 10";
 
         PreparedStatement preparedStatement = connection.prepareStatement(query);
         preparedStatement.setString(1, startDate);
@@ -189,9 +200,8 @@ public class Main {
 
         while (resultSet.next()) {
             int productID = resultSet.getInt("ProductID");
-            int totalSold = resultSet.getInt("TotalSold");
-            double avgRating = resultSet.getDouble("AvgRating");
-            System.out.println("Product ID: " + productID + ", Total Sold: " + totalSold + ", Average Rating: " + avgRating);
+            int total = resultSet.getInt("Total");
+            System.out.println("Product ID: " + productID + ", Total Sold: " + total);
         }
     }
 
