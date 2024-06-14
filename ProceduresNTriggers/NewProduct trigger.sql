@@ -7,7 +7,7 @@ AFTER INSERT ON PRODUCT
 FOR EACH ROW
 BEGIN
 	INSERT INTO INVENTORY(ProductID, WarehouseID, CurrentQty)
-    VALUES(NEW.ProductID, 1, 77);
+    VALUES(NEW.ProductID, 1, 0);
 END	//
 
 DELIMITER //

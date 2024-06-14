@@ -2,9 +2,19 @@ USE ECOMMERCE;
 
 DELIMITER //
 
-CREATE PROCEDURE ListExistingInventory()
+CREATE PROCEDURE ListProducts()
 BEGIN
-	SELECT * FROM INVENTORY
-END	//
+    SELECT
+        p.*,
+        SUM(i.CurrentQty) AS TotalQty
+    FROM
+        PRODUCT p
+    JOIN
+        INVENTORY i
+    ON
+        p.ProductID = i.ProductID
+    GROUP BY
+        p.ProductID;
+END //
 
 DELIMITER //

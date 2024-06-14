@@ -1,5 +1,10 @@
 import java.sql.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Scanner;
+import java.util.TreeMap;
 
 public class Main {
     public static void main(String[] args) {
@@ -43,7 +48,7 @@ public class Main {
                     int productID = scanner.nextInt();
                     scanner.nextLine();
                     System.out.print("Product Name: ");
-                    String productName = scanner.next();
+                    String productName = scanner.nextLine();
                     System.out.print("Buying Price: ");
                     double buyingPrice = scanner.nextDouble();
                     System.out.print("Selling Price: ");
@@ -69,19 +74,21 @@ public class Main {
                     deleteProduct(connection, delProdID, delWarehouseID);
                 }
                 case 5 -> {
-                    System.out.println("Enter start date and end date (yyyy-mm-dd):");
+                    System.out.print("Enter start date (yyyy-mm-dd): ");
                     String startDate = scanner.next();
+                    System.out.print("Enter end date (yyyy-mm-dd): ");
                     String endDate = scanner.next();
                     listPopularProducts(connection, startDate, endDate, true);
                 }
                 case 6 -> {
-                    System.out.println("Enter start date and end date (yyyy-mm-dd):");
-                    String start = scanner.next();
-                    String end = scanner.next();
-                    listPopularProducts(connection, start, end, false);
+                    System.out.print("Enter start date (yyyy-mm-dd): ");
+                    String startDate = scanner.next();
+                    System.out.print("Enter end date (yyyy-mm-dd): ");
+                    String endDate = scanner.next();
+                    listPopularProducts(connection, startDate, endDate, false);
                 }
                 case 7 -> {
-                    System.out.println("Enter the number of months of inactivity:");
+                    System.out.print("Enter the number of months of inactivity: ");
                     int months = scanner.nextInt();
                     listInactiveUsers(connection, months);
                 }
@@ -101,7 +108,7 @@ public class Main {
      * @throws SQLException
      */
     public static void listProducts(Connection connection) throws SQLException {
-        String sql = "{CALL ListExistingInventory()}";
+        String sql = "{CALL ListProducts()}";
         try (CallableStatement callableStatement = connection.prepareCall(sql);
              ResultSet resultSet = callableStatement.executeQuery()) {
 
@@ -110,8 +117,10 @@ public class Main {
                 String productName = resultSet.getString("ProductName");
                 double buyingPrice = resultSet.getDouble("BuyingPrice");
                 double sellingPrice = resultSet.getDouble("SellingPrice");
-                System.out.println("ProductID: " + productID + ", Product Name: " + productName +
-                        ", \n\t\t\t\t\t\t\t\tBuying Price = $" + buyingPrice + ", Selling Price = $" + sellingPrice);
+                int quantity = resultSet.getInt("TotalQty");
+                System.out.println("Product ID: " + productID + ", Product Name: " + productName +
+                        "\n\t\tBuying Price = $" + buyingPrice + ", Selling Price = $" + sellingPrice +
+                        ", Quantity: " +  quantity);
             }
             System.out.println();
         }
@@ -200,27 +209,69 @@ public class Main {
 
         while (resultSet.next()) {
             int productID = resultSet.getInt("ProductID");
+            String findName = "SELECT ProductName FROM PRODUCT WHERE ProductID = ?";
+            PreparedStatement preparedStatement2 = connection.prepareStatement(findName);
+            preparedStatement2.setInt(1, productID);
+            ResultSet resultSet2 = preparedStatement2.executeQuery();
+            String productName = "";
+            while (resultSet2.next()) {
+                productName = resultSet2.getString("ProductName");
+            }
             int total = resultSet.getInt("Total");
-            System.out.println("Product ID: " + productID + ", Total Sold: " + total);
+            System.out.println("Product ID: " + productID + ", Product Name: " + productName +
+                                ", Total Sold: " + total);
         }
     }
 
     /**
-     * Lists inactive users and their products based on the number of months of inactivity.
+     * Lists inactive users, their emails, and the last date they purchased.
      * @param connection Connection to the database
      * @param months Number of months of inactivity
      * @throws SQLException
      */
     public static void listInactiveUsers(Connection connection, int months) throws SQLException {
-        String query = "SELECT UserID, Email FROM USER WHERE LastPurchased < DATE_SUB(CURDATE(), INTERVAL ? MONTH)";
+        String query = "SELECT * FROM TRANSACTION";
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
-            preparedStatement.setInt(1, months);
-
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                Map<Integer, String> userDates = new TreeMap<>();
                 while (resultSet.next()) {
                     int userID = resultSet.getInt("UserID");
-                    String email = resultSet.getString("Email");
-                    System.out.println("User ID: " + userID + ", Email: " + email);
+                    String date = resultSet.getString("Date");
+                    if (userDates.containsKey(userID)) {
+                        if (userDates.get(userID).compareTo(date) < 0) {
+                            userDates.put(userID, date);
+                        }
+                    } else {
+                        userDates.put(userID, date);
+                    }
+                }
+
+                LocalDate currentDate = LocalDate.now();
+                LocalDate newDate = currentDate.minusMonths(months);
+                String query2 = "SELECT * FROM USER";
+                PreparedStatement preparedStatement2 = connection.prepareStatement(query2);
+                ResultSet resultSet2 = preparedStatement2.executeQuery();
+                Map<Integer, String> userEmails = new HashMap<>();
+                while (resultSet2.next()) {
+                    int userID = resultSet2.getInt("UserID");
+                    String email = resultSet2.getString("Email");
+                    if (!userDates.containsKey(userID)) {
+                        userDates.put(userID, "Never Purchased");
+                    }
+                    userEmails.put(userID, email);
+                }
+                for (Map.Entry<Integer, String> entry : userDates.entrySet()) {
+                    if (userDates.get(entry.getKey()).equals("Never Purchased")) {
+                        System.out.println("User: " + entry.getKey() + ", Last purchased: " + entry.getValue());
+                    } else {
+                        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+                        LocalDate date = LocalDate.parse(entry.getValue(), formatter);
+                        if (date.isBefore(newDate)) {
+                            System.out.println("User: " + entry.getKey() + ", Email: " +
+                                    userEmails.get(entry.getKey()) + ", Last purchased: " + entry.getValue());
+                        }
+                    }
+
                 }
             }
         }
