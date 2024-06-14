@@ -27,9 +27,13 @@ public class Main {
      * @throws SQLException
      */
     public static void userInterface(Connection connection) throws SQLException {
+        System.out.println("-----------------------------------------------------------------------------------------");
+        System.out.println("Welcome to our wonderful shopping website, where you can buy anything your heart desires!");
+        System.out.println("-----------------------------------------------------------------------------------------");
+        System.out.println();
         Scanner scanner = new Scanner(System.in);
         while (true) {
-            System.out.println("Select an option: ");
+            System.out.println("Select one of the following options: ");
             System.out.println("1. List products");
             System.out.println("2. Create new product");
             System.out.println("3. Modify product quantity");
@@ -40,6 +44,7 @@ public class Main {
             System.out.println("8. Exit");
             System.out.print("Enter your choice: ");
             int choice = scanner.nextInt();
+            System.out.println();
             switch (choice) {
                 case 1 -> listProducts(connection);
                 case 2 -> {
@@ -99,6 +104,9 @@ public class Main {
                 }
                 default -> System.out.println("Invalid option. Try again.");
             }
+            System.out.println("-----------------------------------------------------------------------------------------");
+            System.out.println();
+
         }
     }
 
